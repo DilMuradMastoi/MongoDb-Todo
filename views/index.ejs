@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Master | MongoDB Todo App</title>
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- External CSS -->
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Background Ambient MongoDB Glows -->
+  <div class="bg-glow-orb-1"></div>
+  <div class="bg-glow-orb-2"></div>
+
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="header-card">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-leaf fa-solid"></i>
+        </div>
+        <div class="brand-text">
+          <h1>Task Master</h1>
+          <p>MongoDB Express Single Page Manager</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <div class="task-stats">
+          <i class="fa-regular fa-calendar-check"></i> <%= result.length %> Tasks
+        </div>
+        <!-- Light/Dark Mode Toggle Button with Sun and Moon -->
+        <button id="themeToggle" class="theme-toggle-btn" title="Toggle Light/Dark Mode">
+          <i id="themeIcon" class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Create Task Section -->
+    <section class="add-task-card">
+      <h2><i class="fa-solid fa-plus-circle"></i> Create New Task</h2>
+      <form class="task-form" action="/add" method="POST">
+        <div class="input-group">
+          <input 
+            type="text" 
+            name="title" 
+            class="form-input" 
+            placeholder="Task Title..." 
+            required 
+            autocomplete="off"
+          />
+        </div>
+        <div class="input-group">
+          <textarea 
+            name="description" 
+            class="form-textarea" 
+            placeholder="Write task details..." 
+            required
+          ></textarea>
+        </div>
+        <button type="submit" class="btn btn-color-shift">
+          <i class="fa-solid fa-paper-plane"></i> Add Task
+        </button>
+      </form>
+    </section>
+
+    <!-- Task List Container -->
+    <main>
+      <form action="/multi-delete" method="POST" id="multiDeleteForm">
+        
+        <div class="list-header">
+          <label class="select-all-wrapper">
+            <input type="checkbox" id="selectAll" class="custom-checkbox">
+            <span>Select All</span>
+          </label>
+          
+          <button type="submit" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+            <i class="fa-solid fa-trash-can"></i> Delete Selected
+          </button>
+        </div>
+
+        <br>
+
+        <% if (result.length === 0) { %>
+          <div class="empty-state">
+            <i class="fa-solid fa-leaf"></i>
+            <h3>No Tasks Found</h3>
+            <p>Add a task above to start organizing your workflow.</p>
+          </div>
+        <% } else { %>
+          <ul class="task-list">
+            <% result.forEach(task => { %>
+              <li class="task-item">
+                <input 
+                  type="checkbox" 
+                  name="selectedTask" 
+                  value="<%= task._id %>" 
+                  class="custom-checkbox task-select" 
+                />
+                
+                <div class="task-content">
+                  <div class="task-title"><%= task.title %></div>
+                  <div class="task-description"><%= task.description %></div>
+                </div>
+
+                <div class="task-actions">
+                  <button 
+                    type="button" 
+                    class="action-btn edit edit-btn" 
+                    data-id="<%= task._id %>"
+                    data-title="<%= task.title %>"
+                    data-description="<%= task.description %>"
+                    title="Edit Task"
+                  >
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </button>
+                  
+                  <a href="/delete/<%= task._id %>" class="action-btn delete" title="Delete Task">
+                    <i class="fa-solid fa-trash"></i>
+                  </a>
+                </div>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+
+      </form>
+    </main>
+
+  </div>
+
+  <!-- Edit Task Modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Edit Task</h3>
+        <button type="button" class="action-btn" onclick="closeEditModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="editForm" method="POST" class="task-form">
+        <div class="input-group">
+          <input type="text" id="editTitle" name="title" class="form-input" required />
+        </div>
+        <div class="input-group">
+          <textarea id="editDescription" name="description" class="form-textarea" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-color-shift">
+          <i class="fa-solid fa-floppy-disk"></i> Save Changes
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- Light/Dark Mode Switcher Logic ---
+    const themeToggleBtn = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const currentTheme = localStorage.getItem('theme');
+
+    // Apply saved theme on page load
+    if (currentTheme === 'light') {
+      document.body.classList.add('light-mode');
+      themeIcon.classList.replace('fa-moon', 'fa-sun');
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+
+      // Swap Sun and Moon icons
+      if (isLight) {
+        themeIcon.classList.replace('fa-moon', 'fa-sun');
+        localStorage.setItem('theme', 'light');
+      } else {
+        themeIcon.classList.replace('fa-sun', 'fa-moon');
+        localStorage.setItem('theme', 'dark');
+      }
+    });
+
+    // Select All Checkboxes
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const taskCheckboxes = document.querySelectorAll('.task-select');
+
+    if (selectAllCheckbox) {
+      selectAllCheckbox.addEventListener('change', (e) => {
+        taskCheckboxes.forEach(cb => cb.checked = e.target.checked);
+      });
+    }
+
+    // Modal Operations
+    const modal = document.getElementById('editModal');
+    const editForm = document.getElementById('editForm');
+    const editTitle = document.getElementById('editTitle');
+    const editDescription = document.getElementById('editDescription');
+
+    document.querySelectorAll('.edit-btn').forEach(button => {
+      button.addEventListener('click', () => {
+        const id = button.getAttribute('data-id');
+        const title = button.getAttribute('data-title');
+        const description = button.getAttribute('data-description');
+
+        editForm.action = `/update/${id}`;
+        editTitle.value = title;
+        editDescription.value = description;
+        modal.classList.add('active');
+      });
+    });
+
+    function closeEditModal() {
+      modal.classList.remove('active');
+    }
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeEditModal();
+    });
+  </script>
+</body>
+</html>
